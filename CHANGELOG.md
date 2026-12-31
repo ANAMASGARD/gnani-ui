@@ -1,14 +1,17 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 - Added Vesper, Uranus and Jupiter variants to Voice Orb and Voice Agent.
   Audio drives the cloud layers, winds and traveling waves. The preview
   includes a full-screen presentation with optional controls.
 - Replaced the SVG orb with a liquid WebGL sphere and Canvas 2D fallback.
 - Added `Orb`, custom palettes, seeded patterns and live or manual volume controls.
-- Connected microphone and playback levels to Voice Agent and added an opt-in
-  local microphone preview and a standalone shadcn orb.
+- Added `getInputVolume()` to both hooks and `getOutputVolume()` to
+  `useVoiceAgent`. Pass the session to Voice Agent to animate both channels.
+- Added an opt-in local microphone preview and a standalone shadcn orb.
+- Included a declaration for `gnani-ui/styles.css` so strict TypeScript projects
+  can import the stylesheet without global CSS types.
 
 ## 0.1.0
 

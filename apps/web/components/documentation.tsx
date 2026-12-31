@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { version as uiVersion } from "gnani-ui/package.json";
+import { version as hooksVersion } from "gnani-ui-hooks/package.json";
 import { ChevronRight, Terminal } from "lucide-react";
 import Link from "next/link";
 import { pages, props, snippets, type Slug } from "@/lib/docs";
@@ -60,10 +62,11 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
   if (slug === "changelog")
     return (
       <section>
-        <h2>Unreleased</h2>
+        <h2>0.2.0</h2>
         <p>
-          Voice Orb now draws three planets and a liquid surface with WebGL.
-          Microphone and playback levels drive cloud movement and waves.
+          Voice Orb and Voice Agent now render Vesper, Uranus and Jupiter. The
+          new volume getters in gnani-ui-hooks let microphone and playback
+          levels drive clouds and waves.
         </p>
         <h2>0.1.0</h2>
         <p>
@@ -102,7 +105,9 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
             resulting tarballs in a React 18.2 or 19 project.
           </p>
           <Code text={"pnpm install\npnpm pack:packages"} />
-          <Code text="npm install ./dist/gnani-ui-0.1.0.tgz ./dist/gnani-ui-hooks-0.1.0.tgz" />
+          <Code
+            text={`npm install ./dist/gnani-ui-${uiVersion}.tgz ./dist/gnani-ui-hooks-${hooksVersion}.tgz`}
+          />
           <p>
             Import <code>gnani-ui/styles.css</code> once in the consuming app.
             The hooks have no stylesheet.
@@ -174,7 +179,10 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
     );
   const rows =
     slug === "call-controls"
-      ? [props["voice-agent"][2], ...props["voice-agent"].slice(4)]
+      ? props["voice-agent"].filter(
+          ([name]) =>
+            !["name", "caption", "variant", "size, hue"].includes(name),
+        )
       : props[slug];
   return (
     <>
@@ -193,9 +201,9 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
         )}
         {slug === "voice-orb" && (
           <p>
-            The WebGL orb and volume getters are available in the{" "}
-            <Link href="/installation#local">local packages</Link>. To copy the
-            orb alone, run{" "}
+            The planets require <code>gnani-ui</code> 0.2.0 or later. To copy
+            the orb from the{" "}
+            <Link href="/installation#local">local registry</Link>, run{" "}
             <code>
               pnpm dlx shadcn@latest add http://localhost:3000/r/voice-orb.json
             </code>

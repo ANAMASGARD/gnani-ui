@@ -7,9 +7,17 @@ Tailwind, a Gnani account, or a specific voice provider.
 
 ![Voice Agent with its animated orb, call button and mute controls](docs/voice-agent.png)
 
-## Try the new Voice Orb locally
+## Voice Orb
 
-Run `pnpm dev` after installing the workspace dependencies and open the
+The planets and live audio levels require version 0.2.0 or later. In a React
+project, install both packages to connect the orb to the voice hooks.
+
+```sh
+npm install gnani-ui@^0.2.0 gnani-ui-hooks@^0.2.0
+```
+
+To try the planets from this repository, [run the workspace](#run-the-workspace)
+and open the
 [interactive orb](http://localhost:3000/voice-orb). Try the ocean planet
 **Vesper**, the tilted clouds of **Uranus**, or the red storm on **Jupiter**.
 The original liquid designs are still available, starting with **Ocean**.
@@ -21,8 +29,7 @@ the clouds with your voice. This preview reads the level locally without
 recording or uploading audio. For a closer view, select **Full screen** and
 then **Hide controls**. See the [design notes](docs/planet-atmospheres.md).
 
-The WebGL orb and volume getters are unreleased. Use the workspace packages
-or the local registry for this version. The standalone orb needs only React.
+The standalone orb also accepts a volume getter from your own audio source.
 
 ```tsx
 import { Orb } from "gnani-ui";
@@ -62,6 +69,8 @@ for headless capture. You can install either package independently.
 Deno uses npm compatibility. In our Deno SSR test React reads `NODE_ENV`, so
 the test grants `--allow-env=NODE_ENV`. Load the stylesheet through your web
 bundler. Browser microphone APIs run only in the client.
+[Deno 2.9 and later](https://docs.deno.com/runtime/reference/deno_json/#minimum-dependency-age)
+wait 24 hours by default before installing a new release.
 
 ## Try a local voice turn
 
@@ -80,7 +89,7 @@ export function Echo() {
     respond: async recording => recording,
   });
 
-  return <VoiceAgent name="Echo" caption={error?.message} {...call} />;
+  return <VoiceAgent name="Echo" variant="vesper" caption={error?.message} {...call} />;
 }
 ```
 
@@ -170,5 +179,10 @@ The install test needs pnpm, npm, Bun, Yarn Classic, Deno, tar, and internet
 access for peer dependencies. It packs the local packages, serves them on a
 temporary loopback registry, installs them into fresh projects, and renders the
 component with each client. It never publishes a package.
+After publishing, run `pnpm test:install --published` to install the exact
+versions in the workspace manifests from the public npm registry and verify
+all four orb variants and the audio level getters.
+The temporary Deno project exempts only the two Gnani packages from its
+minimum age check so the test can run on release day.
 
 Community project. [ISC license](LICENSE).

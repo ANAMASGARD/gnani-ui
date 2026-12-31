@@ -54,4 +54,15 @@ from Web Audio on demand and return zero for muted or inactive channels.
 Pass them directly to the orb without setting React state on each frame.
 Metering never connects microphone audio to the speakers.
 
+With the optional [gnani-ui](https://www.npmjs.com/package/gnani-ui) package,
+pass the session to `VoiceAgent` to drive a planet with both audio channels.
+
+```tsx
+import { VoiceAgent } from "gnani-ui";
+import "gnani-ui/styles.css";
+
+// In Echo, replace the buttons with the full interface.
+<VoiceAgent {...session} variant="vesper" />;
+```
+
 Ships as ESM with TypeScript declarations. ISC licensed.

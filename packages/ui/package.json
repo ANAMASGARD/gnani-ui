@@ -1,7 +1,7 @@
 {
   "name": "gnani-ui",
-  "version": "0.1.0",
-  "description": "React components for conversational voice agents",
+  "version": "0.2.0",
+  "description": "React components for conversational voice agents with audio-reactive WebGL planets and liquid orbs",
   "author": "Gaurav Chaudhary",
   "repository": {
     "type": "git",
@@ -18,12 +18,15 @@
     "voice",
     "conversation",
     "gnani",
+    "webgl",
+    "audio-visualization",
     "ui"
   ],
   "type": "module",
   "files": [
     "dist",
-    "styles.css"
+    "styles.css",
+    "styles.css.d.ts"
   ],
   "sideEffects": [
     "**/*.css"
@@ -35,7 +38,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./styles.css": "./styles.css",
+    "./styles.css": {
+      "types": "./styles.css.d.ts",
+      "default": "./styles.css"
+    },
     "./package.json": "./package.json"
   },
   "publishConfig": {

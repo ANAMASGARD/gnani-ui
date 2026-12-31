@@ -22,6 +22,7 @@ export function Preview() {
   return (
     <VoiceAgent
       name="Mira"
+      variant="vesper"
       status={active ? "listening" : "idle"}
       onStart={() => setActive(true)}
       onEnd={() => setActive(false)}
@@ -30,7 +31,8 @@ export function Preview() {
 }
 ```
 
-This preview only changes the UI. For microphone capture, pass the return value
+This preview only changes the UI. Try `variant="uranus"` or `variant="jupiter"`
+to change planets. For microphone capture, pass the return value
 of `useVoiceAgent` from `gnani-ui-hooks` to `VoiceAgent`. You can also connect
 your own call transport.
 
