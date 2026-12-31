@@ -7,6 +7,36 @@ Tailwind, a Gnani account, or a specific voice provider.
 
 ![Voice Agent with its animated orb, call button and mute controls](docs/voice-agent.png)
 
+## Try the new Voice Orb locally
+
+Run `pnpm dev` after installing the workspace dependencies and open the
+[interactive orb](http://localhost:3000/voice-orb). Compare **Listening** and
+**Speaking**, or choose **Use microphone** to move the waves with your voice.
+This preview reads the level locally without recording or uploading audio.
+
+The WebGL orb and volume getters are unreleased. Use the workspace packages
+or the local registry for this version. The standalone orb needs only React.
+
+```tsx
+import { Orb } from "gnani-ui";
+
+export function Ocean({ readLevel }: { readLevel: () => number }) {
+  return (
+    <Orb
+      agentState="listening"
+      seed={11}
+      colors={["#3832c9", "#19e2cc"]}
+      getInputVolume={readLevel}
+    />
+  );
+}
+```
+
+Supply levels between 0 and 1. For agent speech, use `getOutputVolume`.
+Passing the full `useVoiceAgent` result to `VoiceAgent` connects both channels.
+The surface uses WebGL 2 or WebGL 1 and falls back to Canvas 2D when WebGL
+is blocked. It respects reduced motion. See the [orb API](packages/ui/README.md#voice-orb).
+
 ## Install in a React app
 
 Choose the command for your package manager. React 18.2+

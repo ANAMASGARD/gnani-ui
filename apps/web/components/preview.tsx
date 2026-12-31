@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
+import type { VoiceStatus } from "gnani-ui";
 import {
   CodeXml,
   Eye,
@@ -7,6 +8,8 @@ import {
   RotateCcw,
   SlidersHorizontal,
   Minimize,
+  Pause,
+  Play,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -19,6 +22,7 @@ import {
 } from "@/components/ui/dialog";
 import { Code } from "./copy";
 import { Demo, Playground, type ComponentName } from "./demo";
+import { OrbDemo, palettes, Swatches, type Palette } from "./orb-demo";
 import { snippets } from "@/lib/docs";
 
 export function Preview({
@@ -30,21 +34,34 @@ export function Preview({
 }) {
   const [reset, setReset] = useState(0);
   const [tab, setTab] = useState("preview");
-  const [size, setSize] = useState(172);
+  const isOrb = component === "voice-orb";
+  const defaultSize = isOrb ? 268 : 200;
+  const [size, setSize] = useState(defaultSize);
   const [hue, setHue] = useState(0);
+  const [seed, setSeed] = useState(11);
+  const [paused, setPaused] = useState(false);
+  const [colors, setColors] = useState<Palette>(palettes.Ocean);
+  const [status, setStatus] = useState<VoiceStatus>("listening");
   const [name, setName] = useState("Mira");
   const canCustomize =
     component !== "waveform" && component !== "call-controls";
   const showName = component === "voice-agent" || component === "playground";
-  const appearance = { size, hue, name: name.trim() || "Mira" };
+  const appearance = { size, hue, colors, seed, paused };
+  const agentName = name.trim() || "Mira";
   const container = useRef<HTMLDivElement>(null);
+  const settings =
+    `size={${size}} seed={${seed}} colors={${JSON.stringify(colors)}}` +
+    (hue ? ` hue={${hue}}` : "") +
+    (paused ? " paused" : "");
   const code = snippets[component === "playground" ? "voice-agent" : component]
     .replace(
       'name="Mira"',
-      () =>
-        `name={${JSON.stringify(appearance.name)}} hue={${hue}} size={${size}}`,
+      () => `name={${JSON.stringify(agentName)}} ${settings}`,
     )
-    .replace("size={172} hue={0}", `size={${size}} hue={${hue}}`);
+    .replace(
+      '<VoiceOrb status="listening" />',
+      `<VoiceOrb status="${status}" ${settings} />`,
+    );
   return (
     <Tabs id="preview" className="preview" value={tab} onValueChange={setTab}>
       <div className="toolbar">
@@ -68,7 +85,7 @@ export function Preview({
                   <SlidersHorizontal data-icon="inline-start" />
                   <span>Customize</span>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="max-h-[90dvh] overflow-y-auto">
                   <DialogTitle>Customize preview</DialogTitle>
                   <DialogDescription>
                     Changes also appear in the code sample.
@@ -84,8 +101,28 @@ export function Preview({
                       />
                     </label>
                   )}
+                  <Swatches colors={colors} onChange={setColors} />
+                  <div className="orb-colors">
+                    {["Depth", "Crest"].map((label, index) => (
+                      <label key={label}>
+                        <input
+                          type="color"
+                          value={colors[index]}
+                          onChange={(e) => {
+                            const value = e.target.value;
+                            setColors(
+                              index === 0
+                                ? [value, colors[1]]
+                                : [colors[0], value],
+                            );
+                          }}
+                        />
+                        {label}
+                      </label>
+                    ))}
+                  </div>
                   <label>
-                    Orb color · {hue}°
+                    Hue · {hue}°
                     <input
                       type="range"
                       min="0"
@@ -95,17 +132,39 @@ export function Preview({
                     />
                   </label>
                   <label>
+                    Seed · {seed}
+                    <input
+                      type="range"
+                      min="1"
+                      max="100"
+                      value={seed}
+                      onChange={(e) => setSeed(+e.target.value)}
+                    />
+                  </label>
+                  <label>
                     Orb size · {size}px
                     <input
                       type="range"
                       min="96"
-                      max="220"
+                      max={isOrb ? 440 : 320}
                       value={size}
                       onChange={(e) => setSize(+e.target.value)}
                     />
                   </label>
                 </DialogContent>
               </Dialog>
+            )}
+            {canCustomize && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="motion-reduce:hidden"
+                aria-label={paused ? "Resume motion" : "Pause motion"}
+                title={paused ? "Resume motion" : "Pause motion"}
+                onClick={() => setPaused(!paused)}
+              >
+                {paused ? <Play /> : <Pause />}
+              </Button>
             )}
             <Button
               variant="ghost"
@@ -114,9 +173,13 @@ export function Preview({
               title="Reset preview"
               onClick={() => {
                 setReset(reset + 1);
-                setSize(172);
+                setSize(defaultSize);
                 setName("Mira");
                 setHue(0);
+                setColors(palettes.Ocean);
+                setSeed(11);
+                setPaused(false);
+                setStatus("listening");
               }}
             >
               <RotateCcw />
@@ -166,10 +229,28 @@ export function Preview({
           >
             <Minimize />
           </Button>
-          {component === "playground" ? (
-            <Playground key={reset} live={live} {...appearance} />
+          {isOrb ? (
+            <OrbDemo
+              key={reset}
+              {...appearance}
+              status={status}
+              onStatus={setStatus}
+              onColors={setColors}
+            />
+          ) : component === "playground" ? (
+            <Playground
+              key={reset}
+              live={live}
+              name={agentName}
+              {...appearance}
+            />
           ) : (
-            <Demo key={reset} component={component} {...appearance} />
+            <Demo
+              key={reset}
+              component={component}
+              name={agentName}
+              {...appearance}
+            />
           )}
         </div>
       </TabsContent>

@@ -16,6 +16,16 @@
           "target": "@ui/voice-agent.tsx"
         },
         {
+          "path": "packages/ui/src/orb.tsx",
+          "type": "registry:ui",
+          "target": "@ui/orb.tsx"
+        },
+        {
+          "path": "packages/ui/src/orb-renderer.ts",
+          "type": "registry:ui",
+          "target": "@ui/orb-renderer.ts"
+        },
+        {
           "path": "packages/ui/styles.css",
           "type": "registry:file",
           "target": "@ui/gnani-ui.css"
@@ -33,6 +43,24 @@
           "path": "packages/hooks/src/use-voice-agent.ts",
           "type": "registry:hook",
           "target": "@hooks/use-voice-agent.ts"
+        }
+      ]
+    },
+    {
+      "name": "voice-orb",
+      "type": "registry:ui",
+      "title": "Voice Orb",
+      "description": "An audio-reactive liquid sphere with a WebGL and Canvas 2D renderer.",
+      "files": [
+        {
+          "path": "packages/ui/src/orb.tsx",
+          "type": "registry:ui",
+          "target": "@ui/orb.tsx"
+        },
+        {
+          "path": "packages/ui/src/orb-renderer.ts",
+          "type": "registry:ui",
+          "target": "@ui/orb-renderer.ts"
         }
       ]
     }

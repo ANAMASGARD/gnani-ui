@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Replaced the SVG orb with a liquid WebGL sphere and Canvas 2D fallback.
+- Added `Orb`, custom palettes, seeded patterns and live or manual volume controls.
+- Connected microphone and playback levels to Voice Agent and added an opt-in
+  local microphone preview and a standalone shadcn orb.
+
 ## 0.1.0
 
 - Added controlled Voice Agent, Voice Orb, Waveform, and Call Controls components.

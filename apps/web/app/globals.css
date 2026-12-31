@@ -759,3 +759,100 @@ h1 {
 .stage:popover-open .exit-full {
   display: inline-flex;
 }
+
+.orb-swatches,
+.orb-states,
+.orb-actions,
+.orb-colors,
+.orb-colors label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.orb-swatches {
+  gap: 4px;
+}
+.orb-swatches button {
+  padding: 6px;
+  border-radius: 50%;
+}
+.orb-swatches span {
+  width: 21px;
+  height: 21px;
+  display: block;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px #0000000d;
+}
+.orb-swatches [aria-pressed="true"] span {
+  outline: 1.5px solid var(--foreground);
+  outline-offset: 3px;
+}
+.orb-actions {
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.orb-states {
+  padding: 3px;
+  background: var(--background);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px #00000005;
+}
+.orb-states button,
+.orb-actions > button {
+  border-radius: 999px;
+  font-size: 13px;
+}
+.orb-states button {
+  height: 30px;
+  padding: 0 clamp(6px, 1vw, 14px);
+  color: var(--muted-foreground);
+  font-weight: 490;
+}
+.orb-states button:hover {
+  color: var(--foreground);
+}
+.orb-states [aria-pressed="true"],
+.orb-states [aria-pressed="true"]:hover {
+  background: var(--foreground);
+  color: var(--background);
+}
+.orb-actions > button {
+  height: 38px;
+  padding-inline: 15px;
+}
+.orb-colors {
+  gap: 24px;
+}
+.orb-colors label {
+  gap: 8px;
+}
+.orb-notice {
+  color: var(--muted-foreground);
+  font-size: 13px;
+  text-align: center;
+  margin-top: -10px;
+}
+.stage:has(.orb-actions) {
+  gap: 18px;
+  padding-block: 32px;
+}
+.stage:has(.orb-actions) .gnani-orb {
+  margin-bottom: 9px;
+  flex-shrink: 0;
+}
+.stage:is(:fullscreen, :popover-open) {
+  overflow: auto;
+  justify-content: safe center;
+}
+.stage:is(:fullscreen, :popover-open) .gnani-orb {
+  width: min(65vw, 54svh, 640px) !important;
+}
+.stage .exit-full {
+  z-index: 1;
+}
+@media (max-width: 380px) {
+  .orb-states button {
+    font-size: 12px;
+  }
+}

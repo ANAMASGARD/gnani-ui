@@ -54,9 +54,9 @@ test("mobile navigation, search, reduced motion and theme", async ({
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
     360,
   );
-  await expect(page.locator(".gnani-orb-inner")).toHaveCSS(
-    "animation-name",
-    "none",
+  await expect(page.locator(".gnani-orb")).toHaveAttribute(
+    "data-motion",
+    "reduced",
   );
   await page.getByRole("button", { name: "Toggle color theme" }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
@@ -65,6 +65,9 @@ test("mobile navigation, search, reduced motion and theme", async ({
   await expect(
     page.getByRole("heading", { name: "Voice Orb", exact: true }),
   ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    360,
+  );
   await page.keyboard.press("Control+k");
   await page.getByLabel("Search by title").fill("micro");
   await page
@@ -80,12 +83,20 @@ test("embed and shadcn sources are served", async ({ page, request }) => {
   await page.goto("/embed");
   await expect(page.getByRole("button", { name: "Start call" })).toBeVisible();
   await expect(page.locator("header")).toHaveCount(0);
-  for (const item of ["voice-agent", "use-voice-agent"]) {
+  for (const item of ["voice-agent", "use-voice-agent", "voice-orb"]) {
     const response = await request.get("/r/" + item + ".json");
     expect(response.ok()).toBe(true);
     const { files } = await response.json();
     expect(files[0].content).toContain("use client");
     expect(files[0].content).not.toContain("gnani-ai");
+    if (item !== "use-voice-agent") {
+      expect(files).toContainEqual(
+        expect.objectContaining({ target: "@ui/orb-renderer.ts" }),
+      );
+      expect(
+        files.map((file: { content: string }) => file.content).join(""),
+      ).not.toMatch(/from "\.\/orb.*\.js"/);
+    }
   }
 });
 

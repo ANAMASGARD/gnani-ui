@@ -9,7 +9,7 @@
   },
   "scripts": {
     "build:packages": "pnpm --filter './packages/*' run build",
-    "build:registry": "shadcn build registry.json --output apps/web/public/r",
+    "build:registry": "shadcn build registry.json --output apps/web/public/r && node scripts/registry-imports.mjs",
     "build": "pnpm build:packages && pnpm build:registry && pnpm --filter './apps/*' --filter './examples/*' run build",
     "dev": "pnpm build:packages && pnpm build:registry && pnpm --parallel --filter './packages/*' --filter web run dev",
     "dev:react": "pnpm build:packages && pnpm --filter gnani-example-react dev",

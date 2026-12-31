@@ -2,9 +2,32 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/** Acquire audio only on demand. A late permission grant cannot revive a stopped mic. */
-export function useMicrophone() {
+// Read on demand from the visualizer's frame loop. No timers or React updates.
+function meter(context: AudioContext, source: AudioNode) {
+  const analyser = context.createAnalyser();
+  analyser.fftSize = 1024;
+  const samples = new Float32Array(analyser.fftSize);
+  source.connect(analyser);
+  return {
+    read() {
+      analyser.getFloatTimeDomainData(samples);
+      let power = 0;
+      for (const sample of samples) power += sample * sample;
+      const rms = Math.sqrt(power / samples.length);
+      return Math.min(1, Math.sqrt(Math.max(0, rms - 0.006) * 5));
+    },
+    dispose() {
+      source.disconnect();
+      analyser.disconnect();
+    },
+  };
+}
+
+function useAudio() {
   const stream = useRef<MediaStream | null>(null);
+  const context = useRef<AudioContext | null>(null);
+  const input = useRef<ReturnType<typeof meter> | null>(null);
+  const output = useRef<ReturnType<typeof meter> | null>(null);
   const generation = useRef(0);
   const mutedRef = useRef(false);
   const [muted, setMuted] = useState(false);
@@ -12,6 +35,11 @@ export function useMicrophone() {
     generation.current++;
     stream.current?.getTracks().forEach((track) => track.stop());
     stream.current = null;
+    input.current?.dispose();
+    output.current?.dispose();
+    input.current = output.current = null;
+    void context.current?.close().catch(() => {});
+    context.current = null;
   }, []);
   useEffect(() => stop, [stop]);
 
@@ -21,7 +49,24 @@ export function useMicrophone() {
       throw new Error("Microphone access requires HTTPS or localhost.");
     }
     const request = generation.current;
-    const mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    // Start the context in the user gesture. Audio capture still works if
+    // the browser denies Web Audio or has no more contexts available.
+    try {
+      context.current = new AudioContext();
+      void context.current.resume().catch(() => {});
+    } catch {
+      context.current = null;
+    }
+    let mic: MediaStream;
+    try {
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (error) {
+      if (request !== generation.current) {
+        throw new DOMException("Microphone request cancelled", "AbortError");
+      }
+      stop();
+      throw error;
+    }
     if (request !== generation.current) {
       mic.getTracks().forEach((track) => track.stop());
       throw new DOMException("Microphone request cancelled", "AbortError");
@@ -30,6 +75,15 @@ export function useMicrophone() {
     mic.getAudioTracks().forEach((track) => {
       track.enabled = !mutedRef.current;
     });
+    const ctx = context.current;
+    if (ctx) {
+      try {
+        // Never route microphone input to the speakers.
+        input.current = meter(ctx, ctx.createMediaStreamSource(mic));
+      } catch {
+        input.current = null;
+      }
+    }
     return mic;
   }, [stop]);
   const toggleMute = useCallback(() => {
@@ -39,7 +93,37 @@ export function useMicrophone() {
     });
     setMuted(mutedRef.current);
   }, []);
-  return { start, stop, muted, toggleMute };
+  const getInputVolume = useCallback(
+    () => (mutedRef.current ? 0 : (input.current?.read() ?? 0)),
+    [],
+  );
+  const connectOutput = useCallback((audio: HTMLAudioElement) => {
+    const ctx = context.current;
+    if (!ctx || ctx.state !== "running") return;
+    try {
+      const source = ctx.createMediaElementSource(audio);
+      // Keep playback independent of the analyser.
+      source.connect(ctx.destination);
+      output.current = meter(ctx, source);
+    } catch {
+      output.current = null;
+    }
+  }, []);
+  return {
+    start,
+    stop,
+    muted,
+    toggleMute,
+    getInputVolume,
+    connectOutput,
+    output,
+  };
+}
+
+/** Acquire audio only on demand. A late permission grant cannot revive a stopped mic. */
+export function useMicrophone() {
+  const { start, stop, muted, toggleMute, getInputVolume } = useAudio();
+  return { start, stop, muted, toggleMute, getInputVolume };
 }
 
 export type VoiceStatus =
@@ -56,7 +140,15 @@ export function useVoiceAgent({
   respond,
   maxRecordingMs = 25000,
 }: VoiceAgentOptions) {
-  const { start, stop, muted, toggleMute } = useMicrophone();
+  const {
+    start,
+    stop,
+    muted,
+    toggleMute,
+    getInputVolume,
+    connectOutput,
+    output,
+  } = useAudio();
   const [status, setStatus] = useState<VoiceStatus>("idle");
   const [error, setError] = useState<Error | null>(null);
   const [speakerMuted, setSpeakerMuted] = useState(false);
@@ -64,6 +156,14 @@ export function useVoiceAgent({
   const session = useRef<AbortController | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const player = useRef<HTMLAudioElement | null>(null);
+  const getOutputVolume = useCallback(
+    () => (silent.current ? 0 : (output.current?.read() ?? 0)),
+    [output],
+  );
+  const getRecordingVolume = useCallback(
+    () => (recorder.current?.state === "recording" ? getInputVolume() : 0),
+    [getInputVolume],
+  );
 
   const cleanup = useCallback(() => {
     session.current?.abort();
@@ -131,6 +231,8 @@ export function useVoiceAgent({
           const url = URL.createObjectURL(reply);
           const dispose = () => {
             audio.pause();
+            output.current?.dispose();
+            output.current = null;
             URL.revokeObjectURL(url);
             player.current = null;
           };
@@ -148,6 +250,7 @@ export function useVoiceAgent({
             }
           };
           audio.src = url;
+          connectOutput(audio);
           setStatus("speaking");
           await audio.play();
         } catch (reason) {
@@ -184,6 +287,8 @@ export function useVoiceAgent({
     onStart,
     onEnd,
     onSend,
+    getInputVolume: getRecordingVolume,
+    getOutputVolume,
     muted,
     onToggleMute: toggleMute,
     speakerMuted,

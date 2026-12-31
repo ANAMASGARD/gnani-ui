@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import {
   VoiceAgent,
-  VoiceOrb,
+  type OrbProps,
   CallControls,
   Waveform,
   type VoiceStatus,
@@ -13,7 +13,10 @@ import { requestReply } from "@/lib/voice-client";
 
 export type ComponentName =
   "voice-agent" | "voice-orb" | "call-controls" | "waveform";
-type Appearance = { name?: string; hue?: number; size?: number };
+type Appearance = Pick<
+  OrbProps,
+  "hue" | "size" | "colors" | "paused" | "seed"
+> & { name?: string };
 
 function useDemo(name: string) {
   const [status, setStatus] = useState<VoiceStatus>("idle");
@@ -56,6 +59,7 @@ function useDemo(name: string) {
     muted,
     onToggleMute: () => setMuted(!muted),
     speakerMuted,
+    getOutputVolume: speakerMuted ? () => 0 : undefined,
     onToggleSpeaker: () => setSpeakerMuted(!speakerMuted),
     caption:
       status === "speaking"
@@ -69,13 +73,10 @@ function useDemo(name: string) {
 export function Demo({
   component = "voice-agent",
   name = "Mira",
-  hue,
-  size,
-}: Appearance & { component?: ComponentName }) {
+  ...appearance
+}: Appearance & { component?: Exclude<ComponentName, "voice-orb"> }) {
   const agent = useDemo(name);
   if (component === "call-controls") return <CallControls {...agent} />;
-  if (component === "voice-orb")
-    return <VoiceOrb status="listening" size={size} hue={hue} />;
   if (component === "waveform")
     return (
       <Waveform
@@ -84,7 +85,7 @@ export function Demo({
         )}
       />
     );
-  return <VoiceAgent {...agent} name={name} hue={hue} size={size} />;
+  return <VoiceAgent {...agent} name={name} {...appearance} />;
 }
 
 function LiveAgent(props: Appearance) {

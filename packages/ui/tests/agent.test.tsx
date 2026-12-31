@@ -1,8 +1,34 @@
 import { expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { VoiceAgent, CallControls, Waveform } from "../src/index.js";
+import {
+  VoiceAgent,
+  CallControls,
+  Waveform,
+  Orb,
+  VoiceOrb,
+} from "../src/index.js";
 
 const controls = { onStart: () => {}, onEnd: () => {} };
+
+it("supports both naming conventions without reading client audio during SSR", () => {
+  expect(Orb).toBe(VoiceOrb);
+  const markup = renderToStaticMarkup(
+    <Orb
+      agentState="talking"
+      colors={["#653abc", "#f55"]}
+      seed={12345}
+      getInputVolume={() => {
+        throw new Error("read before mounting");
+      }}
+    />,
+  );
+  expect(markup).toContain('data-status="speaking"');
+  expect(markup).toContain("#653abc");
+  expect(markup).toContain('aria-hidden="true"');
+  expect(
+    renderToStaticMarkup(<Orb status="idle" agentState="talking" />),
+  ).toContain('data-status="idle"');
+});
 
 it("renders on the server without starting a microphone or requiring a framework", () => {
   const markup = renderToStaticMarkup(

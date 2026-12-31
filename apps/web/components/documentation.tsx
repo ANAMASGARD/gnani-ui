@@ -60,6 +60,11 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
   if (slug === "changelog")
     return (
       <section>
+        <h2>Unreleased</h2>
+        <p>
+          Voice Orb now draws liquid waves with WebGL. The voice hooks supply
+          microphone and playback levels to animate them.
+        </p>
         <h2>0.1.0</h2>
         <p>
           The first release includes Voice Agent, Voice Orb, Waveform, Call
@@ -121,9 +126,10 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
         <h2>Color variables</h2>
         <Code text={snippets.theming} />
         <p>
-          The orb uses a hue rotation in degrees. Set{" "}
-          <code>hue=&#123;200&#125;</code> for blue. Orb motion respects the
-          reduced motion preference.
+          Set <code>colors</code> to a pair of hex colors for the depth and
+          crest of the waves. Use <code>hue</code> to rotate the entire palette
+          in degrees. Try the palettes in{" "}
+          <Link href="/voice-orb">Voice Orb</Link>.
         </p>
       </section>
     );
@@ -137,6 +143,9 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
           <p>
             Start from a user action on HTTPS or localhost. Denying permission
             stops capture. Unmounting the component releases the microphone.
+            Pass <code>getInputVolume</code> to a{" "}
+            <Link href="/voice-orb">Voice Orb</Link> for live levels between
+            zero and one.
           </p>
           {slug === "use-voice-agent" && (
             <p>
@@ -178,10 +187,41 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
           <p>
             The preview simulates a call. This code records and plays back your
             voice locally. To use an AI agent, replace the echo callback with a
-            request to your backend.
+            request to your backend. The hook supplies both audio levels. Try a
+            microphone without recording on the{" "}
+            <Link href="/voice-orb">Voice Orb</Link> page.
+          </p>
+        )}
+        {slug === "voice-orb" && (
+          <p>
+            The WebGL orb and volume getters are available in the{" "}
+            <Link href="/installation#local">local packages</Link>. To copy the
+            orb alone, run{" "}
+            <code>
+              pnpm dlx shadcn@latest add http://localhost:3000/r/voice-orb.json
+            </code>
+            . Both <code>VoiceOrb</code> and <code>Orb</code> render the same
+            component.
           </p>
         )}
         <Code text={snippets[slug]} />
+        {slug === "voice-orb" && (
+          <>
+            <h2>React to your microphone</h2>
+            <p>
+              This example also uses <code>gnani-ui-hooks</code>. The microphone
+              opens on request and the sound stays on the device. For agent
+              replies, pass <code>getOutputVolume</code> from your player.
+              Speaking without a volume source simulates speech.
+            </p>
+            <Code text={snippets["orb-microphone"]} />
+            <p>
+              The orb tries WebGL 2, WebGL 1 and then a simpler Canvas 2D
+              surface. It runs without WebGPU. Keep a text status next to it for
+              screen readers and people who prefer reduced motion.
+            </p>
+          </>
+        )}
       </section>
       <section id="props">
         <h2>Props</h2>

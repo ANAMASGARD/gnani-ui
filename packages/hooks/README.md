@@ -48,4 +48,10 @@ the playback URL. `onToggleMute` controls microphone tracks and
 For direct stream access use `useMicrophone()`. Call `await start()` to get a
 MediaStream, `toggleMute()` to disable or enable tracks, and `stop()` when done.
 
+Both hooks expose `getInputVolume()`. The voice agent also exposes
+`getOutputVolume()` during playback. These functions read normalized levels
+from Web Audio on demand and return zero for muted or inactive channels.
+Pass them directly to the orb without setting React state on each frame.
+Metering never connects microphone audio to the speakers.
+
 Ships as ESM with TypeScript declarations. ISC licensed.

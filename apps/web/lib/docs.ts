@@ -12,7 +12,7 @@ export const pages = {
   theming: {
     title: "Theming",
     description:
-      "Use CSS variables to match your product and adjust the orb palette with the hue prop.",
+      "Use CSS variables to style the controls and two colors to create your own orb palette.",
   },
   "voice-agent": {
     title: "Voice Agent",
@@ -22,7 +22,7 @@ export const pages = {
   "voice-orb": {
     title: "Voice Orb",
     description:
-      "An animated orb that responds to the current state of a voice session.",
+      "A liquid planet that moves with your voice. Try a state or use your microphone locally.",
   },
   waveform: {
     title: "Waveform",
@@ -75,7 +75,40 @@ export function Assistant() {
   "voice-orb": `import { VoiceOrb } from "gnani-ui";
 import "gnani-ui/styles.css";
 
-<VoiceOrb status="listening" size={172} hue={0} />`,
+<VoiceOrb status="listening" />`,
+  "orb-microphone": `"use client";
+
+import { useState } from "react";
+import { Orb } from "gnani-ui";
+import { useMicrophone } from "gnani-ui-hooks";
+
+export function MicrophoneOrb() {
+  const mic = useMicrophone();
+  const [message, setMessage] = useState("Ready");
+  return (
+    <>
+      <Orb
+        agentState={message === "Listening" ? "listening" : null}
+        colors={["#3832c9", "#19e2cc"]}
+        seed={11}
+        getInputVolume={mic.getInputVolume}
+      />
+      <p role="status">{message}</p>
+      <button onClick={async () => {
+        try {
+          await mic.start();
+          setMessage("Listening");
+        } catch {
+          setMessage("Microphone unavailable");
+        }
+      }}>Use microphone</button>
+      <button onClick={() => {
+        mic.stop();
+        setMessage("Ready");
+      }}>Stop</button>
+    </>
+  );
+}`,
   waveform: `import { Waveform } from "gnani-ui";
 import "gnani-ui/styles.css";
 
@@ -159,9 +192,60 @@ export const props = {
     ],
   ],
   "voice-orb": [
-    ["size", "number", "Diameter in pixels."],
-    ["hue", "number", "Color rotation in degrees."],
-    ["status", "VoiceStatus", "Controls the motion of the orb."],
+    [
+      "status",
+      "VoiceStatus",
+      "idle, connecting, listening, thinking, speaking, or error. Takes precedence over agentState.",
+    ],
+    [
+      "agentState",
+      "AgentState",
+      "null, listening, thinking, or talking. Talking maps to speaking.",
+    ],
+    [
+      "colors",
+      "[string, string]",
+      "Depth and crest in hex. Defaults to #3832c9 and #19e2cc.",
+    ],
+    [
+      "colorsRef",
+      "RefObject",
+      "Live color pair. Overrides colors during animation.",
+    ],
+    ["seed", "number", "Set the starting pattern. Random if omitted."],
+    [
+      "getInputVolume, getOutputVolume",
+      "() => number",
+      "Read microphone and playback levels from 0 to 1 each frame.",
+    ],
+    [
+      "inputVolumeRef, outputVolumeRef",
+      "RefObject",
+      "Volume refs for channels without a getter.",
+    ],
+    [
+      "volumeMode",
+      '"auto" | "manual"',
+      "Auto reads getters or refs. Manual uses the supplied numbers.",
+    ],
+    [
+      "manualInput, manualOutput",
+      "number",
+      "Levels from 0 to 1 in manual mode. The louder signal drives the waves.",
+    ],
+    ["size", "number", "Diameter in pixels. Defaults to 172."],
+    ["hue", "number", "Rotate the palette in degrees."],
+    [
+      "resizeDebounce",
+      "number",
+      "Wait before resizing the drawing buffer. Defaults to 100 ms.",
+    ],
+    [
+      "paused",
+      "boolean",
+      "Freeze motion. System reduced motion also freezes the surface.",
+    ],
+    ["className", "string", "Class on the outer circle."],
   ],
   waveform: [["levels", "readonly number[]", "Amplitudes from 0 to 1."]],
 };
