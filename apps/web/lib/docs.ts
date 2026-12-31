@@ -70,10 +70,6 @@ export function Assistant() {
     // Local playback. Replace with your backend to get AI replies.
     respond: async recording => recording,
   });
-      if (!result.ok) throw new Error("Voice request failed");
-      return result.blob();
-    },
-  });
   return <VoiceAgent name="Mira" {...agent} />;
 }`,
   "voice-orb": `import { VoiceOrb } from "gnani-ui";
@@ -84,14 +80,22 @@ import "gnani-ui/styles.css";
 import "gnani-ui/styles.css";
 
 <Waveform levels={[0.1, 0.4, 0.8, 0.6, 1, 0.3, 0.7, 0.2]} />`,
-  "call-controls": `import { CallControls } from "gnani-ui";
+  "call-controls": `"use client";
+
+import { useState } from "react";
+import { CallControls } from "gnani-ui";
 import "gnani-ui/styles.css";
 
-<CallControls
-  status={connected ? "listening" : "idle"}
-  onStart={connect}
-  onEnd={disconnect}
-/>`,
+export function Controls() {
+  const [connected, setConnected] = useState(false);
+  return (
+    <CallControls
+      status={connected ? "listening" : "idle"}
+      onStart={() => setConnected(true)}
+      onEnd={() => setConnected(false)}
+    />
+  );
+}`,
   "use-microphone": `"use client";
 import { useMicrophone } from "gnani-ui-hooks";
 
