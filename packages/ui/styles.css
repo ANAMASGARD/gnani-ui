@@ -1,0 +1,167 @@
+.gnani-agent {
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 23px;
+  color: var(--gnani-foreground, inherit);
+  font-family: inherit;
+  line-height: 1.4;
+}
+.gnani-orb {
+  display: block;
+  max-width: 100%;
+  overflow: visible;
+  border-radius: 50%;
+  box-shadow:
+    0 9px 24px -3px #ff6a2342,
+    0 0 38px 1px #ff993625;
+}
+.gnani-orb-inner,
+.gnani-orb-outer {
+  transform-origin: 50% 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gnani-orb-inner {
+    animation: gnani-drift 15s ease-in-out infinite alternate;
+  }
+  .gnani-orb-outer {
+    animation: gnani-drift 11s ease-in-out infinite alternate-reverse;
+  }
+  .gnani-orb[data-status="speaking"] .gnani-orb-inner {
+    animation-duration: 1.5s;
+  }
+  .gnani-orb:is([data-status="connecting"], [data-status="thinking"])
+    .gnani-orb-outer {
+    animation: gnani-spin 3s linear infinite;
+  }
+  .gnani-orb[data-status="listening"] {
+    animation: gnani-breathe 2s ease-in-out infinite alternate;
+  }
+}
+@keyframes gnani-drift {
+  from {
+    transform: rotate(-14deg) scale(1.07);
+  }
+  to {
+    transform: rotate(32deg) scale(1.24);
+  }
+}
+@keyframes gnani-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@keyframes gnani-breathe {
+  to {
+    transform: scale(1.05);
+  }
+}
+.gnani-info {
+  display: grid;
+  gap: 5px;
+  max-width: 36ch;
+  overflow-wrap: anywhere;
+}
+.gnani-info strong {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.04em;
+}
+.gnani-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  color: var(--gnani-muted, color-mix(in srgb, currentColor 68%, transparent));
+}
+.gnani-status::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #20b573;
+}
+.gnani-status[data-status="error"]::before {
+  background: #e13732;
+}
+.gnani-status:is([data-status="thinking"], [data-status="connecting"])::before {
+  background: #ee941d;
+}
+.gnani-controls {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.gnani-controls button {
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--gnani-button-text, #212121);
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: 9px;
+  box-sizing: border-box;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border-radius: 99px;
+  background: var(--gnani-surface, #fff);
+  border: 1px solid var(--gnani-border, #dedede);
+  box-shadow: 0 2px 3px #00000008;
+  cursor: pointer;
+}
+.gnani-controls svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.85;
+}
+.gnani-controls button:focus-visible {
+  outline: 3px solid var(--gnani-focus, #e27230);
+  outline-offset: 3px;
+}
+.gnani-controls button:hover {
+  filter: brightness(0.94);
+}
+.gnani-controls button[aria-pressed="true"] {
+  color: #c02a28;
+  background: #fff2ef;
+  border-color: #ffcfc7;
+}
+.gnani-controls .gnani-action {
+  background: var(--gnani-primary, #191919);
+  color: var(--gnani-on-primary, #fff);
+  border-color: transparent;
+  width: auto;
+  padding: 0 23px;
+  box-shadow: 0 2px 4px #00000014;
+}
+.gnani-controls .gnani-action svg {
+  width: 17px;
+  height: 17px;
+}
+.gnani-controls .gnani-action:hover {
+  opacity: 0.9;
+}
+.gnani-controls .gnani-action[data-active="true"] {
+  background: #ca2c2c;
+  color: white;
+}
+.gnani-waveform {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 64px;
+  color: var(--gnani-wave-color, currentColor);
+}
+.gnani-waveform > span {
+  width: 4px;
+  border-radius: 8px;
+  background: currentColor;
+}

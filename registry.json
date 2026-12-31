@@ -1,0 +1,40 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "gnani-ui",
+  "homepage": "https://github.com/ANAMASGARD/gnani-ui",
+  "items": [
+    {
+      "name": "voice-agent",
+      "type": "registry:ui",
+      "title": "Voice Agent",
+      "description": "A controlled voice agent, orb, waveform and call controls.",
+      "dependencies": ["lucide-react"],
+      "files": [
+        {
+          "path": "packages/ui/src/voice-agent.tsx",
+          "type": "registry:ui",
+          "target": "@ui/voice-agent.tsx"
+        },
+        {
+          "path": "packages/ui/styles.css",
+          "type": "registry:file",
+          "target": "@ui/gnani-ui.css"
+        }
+      ],
+      "docs": "Import gnani-ui.css from your UI directory once in your application."
+    },
+    {
+      "name": "use-voice-agent",
+      "type": "registry:hook",
+      "title": "useVoiceAgent",
+      "description": "Microphone capture and turn-based voice sessions.",
+      "files": [
+        {
+          "path": "packages/hooks/src/use-voice-agent.ts",
+          "type": "registry:hook",
+          "target": "@hooks/use-voice-agent.ts"
+        }
+      ]
+    }
+  ]
+}

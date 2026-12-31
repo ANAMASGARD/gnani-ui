@@ -1,0 +1,23 @@
+{
+  "name": "gnani-example-nextjs",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port 3001",
+    "typecheck": "next typegen && tsc --noEmit",
+    "build": "next build",
+    "start": "next start --port 3001"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "gnani-ui": "workspace:*",
+    "gnani-ui-hooks": "workspace:*",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,7 @@
+**/dist/
+**/.next/
+**/next-env.d.ts
+apps/web/public/r/
+pnpm-lock.yaml
+test-results/
+playwright-report/

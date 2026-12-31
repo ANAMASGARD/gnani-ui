@@ -1,0 +1,18 @@
+---
+title: Voice agent
+---
+
+import { VoiceAgent } from "gnani-ui";
+import { useVoiceAgent } from "gnani-ui-hooks";
+import "gnani-ui/styles.css";
+
+export function Echo() {
+  const {error, ...agent} = useVoiceAgent({
+    respond: async recording => recording,
+  });
+  return <VoiceAgent {...agent} name="Echo" caption={error?.message} />;
+}
+
+Allow microphone access and press send to play your voice back locally.
+
+<Echo />
