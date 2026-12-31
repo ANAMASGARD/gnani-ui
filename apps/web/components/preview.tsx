@@ -1,15 +1,18 @@
 "use client";
 import { useState, useRef } from "react";
-import type { VoiceStatus } from "gnani-ui";
+import { orbPalettes, type VoiceStatus } from "gnani-ui";
 import {
   CodeXml,
   Eye,
+  EyeOff,
   Maximize,
   RotateCcw,
   SlidersHorizontal,
   Minimize,
   Pause,
   Play,
+  Sun,
+  Moon,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -22,7 +25,7 @@ import {
 } from "@/components/ui/dialog";
 import { Code } from "./copy";
 import { Demo, Playground, type ComponentName } from "./demo";
-import { OrbDemo, palettes, Swatches, type Palette } from "./orb-demo";
+import { OrbDemo, Swatches, type Appearance } from "./orb-demo";
 import { snippets } from "@/lib/docs";
 
 export function Preview({
@@ -35,22 +38,45 @@ export function Preview({
   const [reset, setReset] = useState(0);
   const [tab, setTab] = useState("preview");
   const isOrb = component === "voice-orb";
-  const defaultSize = isOrb ? 268 : 200;
+  const defaultSize = isOrb ? 336 : 212;
+  const initial: Appearance =
+    component === "playground"
+      ? { variant: "jupiter", colors: orbPalettes.jupiter }
+      : isOrb
+        ? { variant: "vesper", colors: orbPalettes.vesper }
+        : { variant: "uranus", colors: orbPalettes.uranus };
   const [size, setSize] = useState(defaultSize);
   const [hue, setHue] = useState(0);
   const [seed, setSeed] = useState(11);
   const [paused, setPaused] = useState(false);
-  const [colors, setColors] = useState<Palette>(palettes.Ocean);
+  const [{ variant, colors }, setPreset] = useState(initial);
+  const [space, setSpace] = useState(true);
+  const [solo, setSolo] = useState(false);
   const [status, setStatus] = useState<VoiceStatus>("listening");
   const [name, setName] = useState("Mira");
   const canCustomize =
     component !== "waveform" && component !== "call-controls";
   const showName = component === "voice-agent" || component === "playground";
-  const appearance = { size, hue, colors, seed, paused };
+  const appearance = { size, hue, colors, seed, paused, variant };
   const agentName = name.trim() || "Mira";
+  const motionToggle = (
+    <Button
+      variant="ghost"
+      size="icon"
+      className="motion-reduce:hidden"
+      aria-label={paused ? "Resume motion" : "Pause motion"}
+      title={paused ? "Resume motion" : "Pause motion"}
+      onClick={() => setPaused(!paused)}
+    >
+      {paused ? <Play /> : <Pause />}
+    </Button>
+  );
   const container = useRef<HTMLDivElement>(null);
   const settings =
-    `size={${size}} seed={${seed}} colors={${JSON.stringify(colors)}}` +
+    `variant="${variant}" size={${size}} seed={${seed}}` +
+    (colors !== orbPalettes[variant]
+      ? ` colors={${JSON.stringify(colors)}}`
+      : "") +
     (hue ? ` hue={${hue}}` : "") +
     (paused ? " paused" : "");
   const code = snippets[component === "playground" ? "voice-agent" : component]
@@ -101,7 +127,11 @@ export function Preview({
                       />
                     </label>
                   )}
-                  <Swatches colors={colors} onChange={setColors} />
+                  <Swatches
+                    colors={colors}
+                    variant={variant}
+                    onChange={setPreset}
+                  />
                   <div className="orb-colors">
                     {["Depth", "Crest"].map((label, index) => (
                       <label key={label}>
@@ -110,11 +140,13 @@ export function Preview({
                           value={colors[index]}
                           onChange={(e) => {
                             const value = e.target.value;
-                            setColors(
-                              index === 0
-                                ? [value, colors[1]]
-                                : [colors[0], value],
-                            );
+                            setPreset({
+                              variant,
+                              colors:
+                                index === 0
+                                  ? [value, colors[1]]
+                                  : [colors[0], value],
+                            });
                           }}
                         />
                         {label}
@@ -154,18 +186,7 @@ export function Preview({
                 </DialogContent>
               </Dialog>
             )}
-            {canCustomize && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="motion-reduce:hidden"
-                aria-label={paused ? "Resume motion" : "Pause motion"}
-                title={paused ? "Resume motion" : "Pause motion"}
-                onClick={() => setPaused(!paused)}
-              >
-                {paused ? <Play /> : <Pause />}
-              </Button>
-            )}
+            {canCustomize && motionToggle}
             <Button
               variant="ghost"
               size="icon"
@@ -176,7 +197,8 @@ export function Preview({
                 setSize(defaultSize);
                 setName("Mira");
                 setHue(0);
-                setColors(palettes.Ocean);
+                setPreset(initial);
+                setSpace(true);
                 setSeed(11);
                 setPaused(false);
                 setStatus("listening");
@@ -192,6 +214,7 @@ export function Preview({
               onClick={async () => {
                 const stage = container.current;
                 if (!stage) return;
+                setSolo(false);
                 try {
                   await stage.requestFullscreen();
                 } catch {
@@ -215,7 +238,40 @@ export function Preview({
         )}
       </div>
       <TabsContent value="preview">
-        <div className="stage" ref={container}>
+        <div
+          className="stage"
+          data-space={isOrb && space}
+          data-solo={isOrb && solo}
+          ref={container}
+        >
+          {isOrb && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="orb-light"
+              title={space ? "Use light background" : "Use space background"}
+              aria-label={
+                space ? "Use light background" : "Use space background"
+              }
+              onClick={() => setSpace(!space)}
+            >
+              {space ? <Sun /> : <Moon />}
+            </Button>
+          )}
+          {isOrb && (
+            <div className="presentation-controls">
+              {motionToggle}
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={solo ? "Show controls" : "Hide controls"}
+                title={solo ? "Show controls" : "Hide controls"}
+                onClick={() => setSolo(!solo)}
+              >
+                {solo ? <Eye /> : <EyeOff />}
+              </Button>
+            </div>
+          )}
           <Button
             size="icon"
             variant="outline"
@@ -235,7 +291,7 @@ export function Preview({
               {...appearance}
               status={status}
               onStatus={setStatus}
-              onColors={setColors}
+              onPreset={setPreset}
             />
           ) : component === "playground" ? (
             <Playground

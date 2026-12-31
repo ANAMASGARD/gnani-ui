@@ -10,9 +10,16 @@ Tailwind, a Gnani account, or a specific voice provider.
 ## Try the new Voice Orb locally
 
 Run `pnpm dev` after installing the workspace dependencies and open the
-[interactive orb](http://localhost:3000/voice-orb). Compare **Listening** and
-**Speaking**, or choose **Use microphone** to move the waves with your voice.
-This preview reads the level locally without recording or uploading audio.
+[interactive orb](http://localhost:3000/voice-orb). Try the ocean planet
+**Vesper**, the tilted clouds of **Uranus**, or the red storm on **Jupiter**.
+The original liquid designs are still available, starting with **Ocean**.
+
+![Vesper, Uranus and Jupiter rendered by the voice orb](docs/planet-orbs.jpg)
+
+Compare **Listening** and **Speaking**, or choose **Use microphone** to move
+the clouds with your voice. This preview reads the level locally without
+recording or uploading audio. For a closer view, select **Full screen** and
+then **Hide controls**. See the [design notes](docs/planet-atmospheres.md).
 
 The WebGL orb and volume getters are unreleased. Use the workspace packages
 or the local registry for this version. The standalone orb needs only React.
@@ -20,12 +27,12 @@ or the local registry for this version. The standalone orb needs only React.
 ```tsx
 import { Orb } from "gnani-ui";
 
-export function Ocean({ readLevel }: { readLevel: () => number }) {
+export function Planet({ readLevel }: { readLevel: () => number }) {
   return (
     <Orb
       agentState="listening"
       seed={11}
-      colors={["#3832c9", "#19e2cc"]}
+      variant="vesper"
       getInputVolume={readLevel}
     />
   );

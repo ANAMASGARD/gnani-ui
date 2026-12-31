@@ -2,42 +2,62 @@
 
 import { useRef, useState } from "react";
 import { Mic, Square } from "lucide-react";
-import { VoiceOrb, type OrbProps, type VoiceStatus } from "gnani-ui";
+import {
+  VoiceOrb,
+  orbPalettes,
+  type OrbProps,
+  type OrbVariant,
+  type VoiceStatus,
+} from "gnani-ui";
 import { useMicrophone } from "gnani-ui-hooks";
 import { Button } from "@/components/ui/button";
 
-export const palettes = {
-  Ocean: ["#3832c9", "#19e2cc"],
-  Iris: ["#5030d2", "#ff86ce"],
-  Ember: ["#b42412", "#ffb445"],
-  Forest: ["#103f41", "#70d8a4"],
-  Dusk: ["#301b46", "#fd6353"],
-} as const;
-export type Palette = NonNullable<OrbProps["colors"]>;
+export type Appearance = {
+  variant: OrbVariant;
+  colors: NonNullable<OrbProps["colors"]>;
+};
+
+// The miniature strip follows this order so the selector needs no GL contexts.
+const presets = [
+  { name: "Vesper", variant: "vesper", colors: orbPalettes.vesper },
+  { name: "Uranus", variant: "uranus", colors: orbPalettes.uranus },
+  { name: "Jupiter", variant: "jupiter", colors: orbPalettes.jupiter },
+  { name: "Ocean", variant: "liquid", colors: orbPalettes.liquid },
+  { name: "Iris", variant: "liquid", colors: ["#5030d2", "#ff86ce"] },
+  { name: "Ember", variant: "liquid", colors: ["#b42412", "#ffb445"] },
+  { name: "Forest", variant: "liquid", colors: ["#103f41", "#70d8a4"] },
+  { name: "Dusk", variant: "liquid", colors: ["#301b46", "#fd6353"] },
+] as const satisfies (Appearance & { name: string })[];
 
 export function Swatches({
   colors,
+  variant,
   onChange,
-}: {
-  colors: Palette;
-  onChange: (pair: Palette) => void;
+}: Appearance & {
+  onChange: (preset: Appearance) => void;
 }) {
   return (
     <div className="orb-swatches" role="group" aria-label="Orb palette">
-      {Object.entries(palettes).map(([name, pair]) => (
+      {presets.map(({ name, colors: pair, variant: surface }, index) => (
         <button
           key={name}
           type="button"
           title={name}
           aria-label={name}
-          aria-pressed={pair[0] === colors[0] && pair[1] === colors[1]}
-          onClick={() => onChange(pair)}
+          aria-pressed={
+            surface === variant &&
+            pair[0] === colors[0] &&
+            pair[1] === colors[1]
+          }
+          onClick={() => onChange({ variant: surface, colors: pair })}
         >
           <span
+            aria-hidden
             style={{
-              background: `linear-gradient(145deg, ${pair[1]} 20%, ${pair[0]} 86%)`,
+              backgroundPositionX: `${(100 * index) / (presets.length - 1)}%`,
             }}
           />
+          <span>{name}</span>
         </button>
       ))}
     </div>
@@ -48,14 +68,15 @@ export function OrbDemo({
   status,
   onStatus,
   colors,
-  onColors,
+  variant,
+  onPreset,
   ...props
-}: OrbProps & {
-  status: VoiceStatus;
-  onStatus: (status: VoiceStatus) => void;
-  colors: Palette;
-  onColors: (pair: Palette) => void;
-}) {
+}: OrbProps &
+  Appearance & {
+    status: VoiceStatus;
+    onStatus: (status: VoiceStatus) => void;
+    onPreset: (preset: Appearance) => void;
+  }) {
   const mic = useMicrophone();
   const request = useRef(0);
   const [capture, setCapture] = useState<"off" | "pending" | "live">("off");
@@ -92,11 +113,12 @@ export function OrbDemo({
     <>
       <VoiceOrb
         {...props}
+        variant={variant}
         colors={colors}
         status={status}
         getInputVolume={enabled ? mic.getInputVolume : undefined}
       />
-      <Swatches colors={colors} onChange={onColors} />
+      <Swatches colors={colors} variant={variant} onChange={onPreset} />
       <div className="orb-actions">
         <div className="orb-states" role="group" aria-label="Agent state">
           {(["idle", "listening", "thinking", "speaking"] as const).map(
@@ -118,6 +140,7 @@ export function OrbDemo({
         </div>
         <Button
           variant={enabled ? "default" : "outline"}
+          data-capture={enabled}
           size="lg"
           onClick={enabled ? stop : start}
           title="Audio stays on this device"
@@ -139,7 +162,7 @@ export function OrbDemo({
           {error ||
             (capture === "pending"
               ? "Waiting for microphone permission…"
-              : "Speak to move the waves. Audio stays on this device.")}
+              : "Your voice drives the motion. Audio stays on this device.")}
         </div>
       )}
     </>

@@ -62,8 +62,8 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
       <section>
         <h2>Unreleased</h2>
         <p>
-          Voice Orb now draws liquid waves with WebGL. The voice hooks supply
-          microphone and playback levels to animate them.
+          Voice Orb now draws three planets and a liquid surface with WebGL.
+          Microphone and playback levels drive cloud movement and waves.
         </p>
         <h2>0.1.0</h2>
         <p>
@@ -126,10 +126,9 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
         <h2>Color variables</h2>
         <Code text={snippets.theming} />
         <p>
-          Set <code>colors</code> to a pair of hex colors for the depth and
-          crest of the waves. Use <code>hue</code> to rotate the entire palette
-          in degrees. Try the palettes in{" "}
-          <Link href="/voice-orb">Voice Orb</Link>.
+          Set <code>colors</code> to a pair of hex colors for the surface and
+          highlights. Use <code>hue</code> to rotate the entire palette in
+          degrees. Try the palettes in <Link href="/voice-orb">Voice Orb</Link>.
         </p>
       </section>
     );
@@ -207,6 +206,20 @@ function Article({ slug, live }: { slug: Slug; live: boolean }) {
         <Code text={snippets[slug]} />
         {slug === "voice-orb" && (
           <>
+            <h2>Choose a planet</h2>
+            <p>
+              Set <code>variant</code> to <code>&quot;vesper&quot;</code> for an
+              ocean world, <code>&quot;uranus&quot;</code> for tilted bands of
+              ice-blue clouds, or <code>&quot;jupiter&quot;</code> for a
+              rust-colored storm between opposing winds. Omit it for the
+              original liquid orb.
+            </p>
+            <p>
+              Try Listening, then Speaking. Each rise in volume sends a wave
+              through the clouds. Open Full screen and choose Hide controls for
+              a closer look. The Code tab includes your selected planet and
+              seed.
+            </p>
             <h2>React to your microphone</h2>
             <p>
               This example also uses <code>gnani-ui-hooks</code>. The microphone

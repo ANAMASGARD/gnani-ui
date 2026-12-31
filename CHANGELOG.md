@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added Vesper, Uranus and Jupiter variants to Voice Orb and Voice Agent.
+  Audio drives the cloud layers, winds and traveling waves. The preview
+  includes a full-screen presentation with optional controls.
 - Replaced the SVG orb with a liquid WebGL sphere and Canvas 2D fallback.
 - Added `Orb`, custom palettes, seeded patterns and live or manual volume controls.
 - Connected microphone and playback levels to Voice Agent and added an opt-in

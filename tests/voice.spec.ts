@@ -25,11 +25,19 @@ test("customization, source code and consumer commands stay in sync", async ({
   await page.goto("/");
   await page.getByRole("button", { name: "Customize" }).click();
   await page.getByLabel("Agent name").fill("Priya");
+  await page.getByRole("button", { name: "Jupiter" }).click();
   await page.keyboard.press("Escape");
   await expect(page.getByText("Priya", { exact: true })).toBeVisible();
+  await expect(page.locator(".gnani-orb")).toHaveAttribute(
+    "data-variant",
+    "jupiter",
+  );
   await page.getByRole("tab", { name: "Code" }).click();
   await expect(page.getByRole("tabpanel", { name: "Code" })).toContainText(
     'name={"Priya"}',
+  );
+  await expect(page.getByRole("tabpanel", { name: "Code" })).toContainText(
+    'variant="jupiter"',
   );
   for (const [manager, cmd] of Object.entries({
     pnpm: "pnpm add ",
@@ -92,6 +100,9 @@ test("embed and shadcn sources are served", async ({ page, request }) => {
     if (item !== "use-voice-agent") {
       expect(files).toContainEqual(
         expect.objectContaining({ target: "@ui/orb-renderer.ts" }),
+      );
+      expect(files).toContainEqual(
+        expect.objectContaining({ target: "@ui/orb-weather.ts" }),
       );
       expect(
         files.map((file: { content: string }) => file.content).join(""),

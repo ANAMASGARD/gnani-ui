@@ -8,7 +8,9 @@
       "type": "registry:ui",
       "title": "Voice Agent",
       "description": "A controlled voice agent, orb, waveform and call controls.",
-      "dependencies": ["lucide-react"],
+      "dependencies": [
+        "lucide-react"
+      ],
       "files": [
         {
           "path": "packages/ui/src/voice-agent.tsx",
@@ -24,6 +26,11 @@
           "path": "packages/ui/src/orb-renderer.ts",
           "type": "registry:ui",
           "target": "@ui/orb-renderer.ts"
+        },
+        {
+          "path": "packages/ui/src/orb-weather.ts",
+          "type": "registry:ui",
+          "target": "@ui/orb-weather.ts"
         },
         {
           "path": "packages/ui/styles.css",
@@ -50,7 +57,7 @@
       "name": "voice-orb",
       "type": "registry:ui",
       "title": "Voice Orb",
-      "description": "An audio-reactive liquid sphere with a WebGL and Canvas 2D renderer.",
+      "description": "Audio-reactive planets and liquid waves rendered with WebGL or Canvas 2D.",
       "files": [
         {
           "path": "packages/ui/src/orb.tsx",
@@ -61,6 +68,11 @@
           "path": "packages/ui/src/orb-renderer.ts",
           "type": "registry:ui",
           "target": "@ui/orb-renderer.ts"
+        },
+        {
+          "path": "packages/ui/src/orb-weather.ts",
+          "type": "registry:ui",
+          "target": "@ui/orb-weather.ts"
         }
       ]
     }

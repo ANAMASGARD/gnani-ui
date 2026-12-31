@@ -15,7 +15,7 @@ export type ComponentName =
   "voice-agent" | "voice-orb" | "call-controls" | "waveform";
 type Appearance = Pick<
   OrbProps,
-  "hue" | "size" | "colors" | "paused" | "seed"
+  "hue" | "size" | "colors" | "paused" | "seed" | "variant"
 > & { name?: string };
 
 function useDemo(name: string) {

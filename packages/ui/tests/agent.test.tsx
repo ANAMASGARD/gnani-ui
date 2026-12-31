@@ -23,11 +23,25 @@ it("supports both naming conventions without reading client audio during SSR", (
     />,
   );
   expect(markup).toContain('data-status="speaking"');
+  expect(markup).toContain('data-variant="liquid"');
   expect(markup).toContain("#653abc");
   expect(markup).toContain('aria-hidden="true"');
   expect(
     renderToStaticMarkup(<Orb status="idle" agentState="talking" />),
   ).toContain('data-status="idle"');
+});
+
+it("passes the selected planet and its fallback colors through VoiceAgent", () => {
+  const markup = renderToStaticMarkup(
+    <VoiceAgent {...controls} status="listening" variant="jupiter" />,
+  );
+  expect(markup).toContain('data-variant="jupiter"');
+  expect(markup).toContain("#8e4526");
+  const custom = renderToStaticMarkup(
+    <Orb variant="vesper" colors={["#345", "#abc"]} />,
+  );
+  expect(custom).toContain("#345");
+  expect(custom).toContain("#abc");
 });
 
 it("renders on the server without starting a microphone or requiring a framework", () => {

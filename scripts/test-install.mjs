@@ -60,9 +60,10 @@ import { useVoiceAgent } from 'gnani-ui-hooks'
 function Demo() {
   const agent = useVoiceAgent({ respond: async clip => clip })
   if (typeof agent.getInputVolume !== 'function' || typeof agent.getOutputVolume !== 'function') throw new Error('Missing volume getters')
-  return React.createElement(VoiceAgent, agent)
+  return React.createElement(VoiceAgent, { ...agent, variant: 'vesper' })
 }
 const html = renderToStaticMarkup(React.createElement(Demo))
+if (!html.includes('data-variant="vesper"')) throw new Error('Missing planet variant')
 if (Orb !== VoiceOrb || !renderToStaticMarkup(React.createElement(Orb, {agentState:'talking'})).includes('data-status="speaking"')) throw new Error('Missing Orb export')
 if (!html.includes('Start call') || !import.meta.resolve('gnani-ui/styles.css').endsWith('styles.css')) throw new Error('Package smoke check failed')
 `;

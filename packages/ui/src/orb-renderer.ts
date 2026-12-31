@@ -1,3 +1,10 @@
+import {
+  atmosphere,
+  type createWeather,
+  weatherMap,
+  weatherSize,
+} from "./orb-weather.js";
+
 // A single full-screen triangle. The fragment shader intersects an orthographic
 // ray with a unit sphere; the equator, light and currents all live in 3D.
 const vertex = `
@@ -27,9 +34,10 @@ float plume(float x, float width) {
   return exp(-abs(x) / width);
 }
 
-void main() {
-  float z = sqrt(max(0., 1. - dot(point, point)));
-  vec3 n = vec3(point, z);
+${atmosphere}
+
+vec3 liquid(vec3 n) {
+  float z = n.z;
   vec3 p = n;
   p.xy = turn(-.35 + .16*sin(time*.47 + seed)) * p.xy;
   p.xz = turn(.32*time + seed) * p.xz;
@@ -70,13 +78,24 @@ void main() {
   ink += vec3(.22,.21,.19) * pow(max(light,0.), 4.);
   ink += .20 * tide * pow(max(dot(n,vec3(.85,-.44,.28)), 0.), 5.);
   ink = mix(ink, pearl, (.57 + .23*n.y)*pow(1.-z, 2.2));
+  return ink;
+}
+
+void main() {
+  float d = dot(point,point);
+  if (d > 1.04) discard;
+  vec3 n = vec3(point, sqrt(max(0.,1.-d)));
+  vec3 ink = planet == 0 ? liquid(n) : atmosphereColor(n);
   vec3 hash = fract(gl_FragCoord.xyx * vec3(.1031,.1030,.0973));
   hash += dot(hash, hash.yzx + 33.33);
   float grain = fract((hash.x + hash.y) * hash.z);
-  gl_FragColor = vec4(ink + (grain-.5)*.082,1.);
+  gl_FragColor = vec4(ink + (grain-.5)*(planet == 0 ? .082 : .029),1.);
 }`;
 
-export type Frame = {
+const planetIds = { liquid: 0, uranus: 1, jupiter: 2, vesper: 3 };
+
+export type Frame = ReturnType<typeof createWeather> & {
+  variant: keyof typeof planetIds;
   deep: Float32Array;
   tide: Float32Array;
   time: number;
@@ -131,7 +150,30 @@ export function createGL(canvas: HTMLCanvasElement) {
   const position = gl.getAttribLocation(program, "position");
   gl.enableVertexAttribArray(position);
   gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    weatherSize,
+    weatherSize,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    weatherMap(),
+  );
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
   const uniform = (name: string) => gl.getUniformLocation(program, name);
+  const planet = uniform("planet"),
+    gust = uniform("gust");
+  const ages = uniform("ages"),
+    strengths = uniform("strengths");
   const deep = uniform("deep"),
     tide = uniform("tide"),
     time = uniform("time");
@@ -142,6 +184,10 @@ export function createGL(canvas: HTMLCanvasElement) {
     type: "texImage3D" in gl ? "webgl2" : "webgl",
     draw(frame: Frame) {
       gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.uniform1i(planet, planetIds[frame.variant]);
+      gl.uniform1f(gust, frame.gust);
+      gl.uniform4fv(ages, frame.ages);
+      gl.uniform4fv(strengths, frame.strengths);
       gl.uniform3fv(deep, frame.deep);
       gl.uniform3fv(tide, frame.tide);
       gl.uniform1f(time, frame.time);
@@ -151,11 +197,107 @@ export function createGL(canvas: HTMLCanvasElement) {
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     dispose() {
+      gl.deleteTexture(texture);
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
+}
+
+// Sample the same wrapping field in software. Interpolation keeps the slow
+// listening drift smooth even at a fraction of a texel per frame.
+function sample(map: Uint8Array, x: number, y: number) {
+  const u = Math.floor(x),
+    v = Math.floor(y),
+    a = x - u,
+    b = y - v;
+  const mask = weatherSize - 1;
+  const row = (v & mask) * weatherSize,
+    below = ((v + 1) & mask) * weatherSize;
+  const left = u & mask,
+    right = (u + 1) & mask;
+  const top = map[(row + left) * 4] * (1 - a) + map[(row + right) * 4] * a;
+  const bottom =
+    map[(below + left) * 4] * (1 - a) + map[(below + right) * 4] * a;
+  return (top + (bottom - top) * b) / 255 - 0.5;
+}
+
+function drawPlanet(image: ImageData, surface: Float32Array, frame: Frame) {
+  const { variant, deep, tide, seed, time, swell, gust, eddy } = frame;
+  const ocean = variant === "vesper",
+    ice = variant === "uranus";
+  const map = weatherMap();
+  const storm = gust + 0.36 * eddy;
+  const eye = ocean
+    ? -0.175 + 0.26 * Math.sin(0.34 * time + seed - 1.46)
+    : -0.085 + 0.47 * Math.sin(0.29 * time + seed - 1.17);
+  const drift = time * 15,
+    phase = seed * 47;
+  const ochre = [0.78, 0.49, 0.33],
+    cream = [0.97, 0.93, 0.88];
+  for (let i = 0; i < surface.length; i += 4) {
+    const light = surface[i + 2];
+    if (!light) continue;
+    const x = surface[i],
+      y = surface[i + 1];
+    const noise = sample(map, x * 82 - drift + phase, y * 106 + phase);
+    const dx = x - eye,
+      dy = y + (ocean ? 0.044 : 0.31) + noise * 0.04;
+    const r2 = dx * dx + dy * dy * (ocean ? 1 : 2.7);
+    const spin =
+      (ocean ? -4.1 : 3.5) *
+      (1 + 0.29 * storm) *
+      Math.exp(-r2 * (ocean ? 12 : 27));
+    const cs = Math.cos(spin),
+      sn = Math.sin(spin);
+    const u = x + dx * (cs - 1) - dy * sn;
+    const v =
+      y +
+      dy * (cs - 1) +
+      dx * sn +
+      0.046 * noise +
+      (0.01 + 0.04 * swell) * Math.sin(7 * x - 2 * time);
+    const field = sample(map, u * 94 + drift + phase, v * 157 - 20 * noise);
+    const wisp = sample(map, u * 112 - drift, v * 336 + 36 * field + phase);
+    const lat = v + field * (0.05 + 0.04 * storm) + 0.024 * wisp;
+    let pigment,
+      cloud,
+      ground = 0;
+    if (ocean) {
+      const land =
+        sample(map, x * 81 + phase - time * 12, y * 99 + phase) +
+        0.31 * sample(map, x * 233 - time * 35, y * 227);
+      ground = Math.min(1, Math.max(0, (land + 0.01) * 29));
+      pigment = 0.68 * Math.exp(-Math.abs(land) / 0.059);
+      const wall = Math.exp(-Math.abs(r2 - 0.014) * 37);
+      cloud = (field + 0.66 * wisp + 0.25 * wall + 0.095 * storm) * 2.1;
+    } else if (ice) {
+      pigment = 0.43 + 0.39 * Math.tanh(lat * 6) + 0.18 * Math.sin(14 * lat);
+      cloud =
+        0.89 * Math.exp(-Math.abs(lat - 0.21) * 5.2) +
+        0.57 * Math.exp(-Math.abs(lat) * 20) +
+        Math.exp(-Math.abs(lat + 0.26) * 7) *
+          (0.53 + 1.4 * field + wisp + 0.38 * storm);
+    } else {
+      const belts =
+        Math.exp(-Math.abs(Math.abs(lat) - 0.23) * 10) +
+        0.54 * Math.exp(-Math.abs(Math.abs(lat) - 0.56) * 12);
+      pigment =
+        1.1 - belts - 0.17 * Math.sin(37 * lat) - 0.74 * field - 0.4 * wisp;
+      cloud = pigment - 0.7 + 0.15 * storm;
+      ground = Math.max(0, 1 - r2 * 17);
+    }
+    pigment = Math.min(1, Math.max(0, pigment));
+    cloud = Math.min(0.96, Math.max(0, cloud));
+    for (let c = 0; c < 3; c++) {
+      let ink = deep[c] + (tide[c] - deep[c]) * pigment;
+      const rock = ocean ? ochre[c] : c === 0 ? 0.91 : 0.29;
+      ink += (rock - ink) * ground;
+      ink += (cream[c] - ink) * cloud + 0.14 * wisp + 0.09 * noise;
+      image.data[i + c] = 255 * (ink * light + surface[i + 3] * tide[c]);
+    }
+  }
 }
 
 // A small software surface for environments that block both WebGL versions.
@@ -167,21 +309,52 @@ export function createSoftware(canvas: HTMLCanvasElement) {
   canvas.width = canvas.height = size;
   const image = ctx.createImageData(size, size);
   const surface = new Float32Array(image.data.length);
-  for (let i = 0; i < surface.length; i += 4) {
-    const x = ((((i / 4) % size) + 0.5) * 2) / size - 1;
-    const y = 1 - ((Math.floor(i / 4 / size) + 0.5) * 2) / size;
-    const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
-    surface[i] = 3 * x + 2 * z;
-    surface[i + 1] = y - 0.32 * x;
-    surface[i + 2] = 0.82 + 0.22 * y - 0.12 * x + 0.2 * z;
-    const noise = Math.sin(i * 12.9898) * 43758.5453;
-    surface[i + 3] =
-      0.54 * (1 - z) ** 2.2 + 0.08 * (noise - Math.floor(noise) - 0.5);
-    image.data[i + 3] = 255;
+  let projection: Frame["variant"] | undefined;
+  function project(variant: Frame["variant"]) {
+    projection = variant;
+    const ice = variant === "uranus";
+    const tilt = ice ? -0.44 : variant === "jupiter" ? 0.075 : 0.36;
+    const cs = Math.cos(tilt),
+      sn = Math.sin(tilt);
+    for (let i = 0; i < surface.length; i += 4) {
+      const x = ((((i / 4) % size) + 0.5) * 2) / size - 1;
+      const y = 1 - ((Math.floor(i / 4 / size) + 0.5) * 2) / size;
+      const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+      image.data[i + 3] = 255;
+      if (variant !== "liquid") {
+        const mu = ice
+          ? 0.62 * x + 0.56 * y + 0.76 * z
+          : -0.76 * x + 0.39 * y + 0.58 * z;
+        surface[i] = Math.atan2(x * cs - y * sn, Math.max(z, 0.015));
+        surface[i + 1] =
+          y * cs +
+          x * sn +
+          (ice ? 0.145 : variant === "jupiter" ? -0.065 : 0) * z;
+        surface[i + 2] =
+          x * x + y * y > 1.04
+            ? 0
+            : 0.16 + 0.73 * Math.min(1, Math.max(0, mu + 0.22)) + 0.16 * z;
+        surface[i + 3] = 0.32 * (1 - z) ** 3;
+        continue;
+      }
+      surface[i] = 3 * x + 2 * z;
+      surface[i + 1] = y - 0.32 * x;
+      surface[i + 2] = 0.82 + 0.22 * y - 0.12 * x + 0.2 * z;
+      const noise = Math.sin(i * 12.9898) * 43758.5453;
+      surface[i + 3] =
+        0.54 * (1 - z) ** 2.2 + 0.08 * (noise - Math.floor(noise) - 0.5);
+    }
   }
   return {
     type: "canvas2d",
-    draw({ time, swell, eddy, deep, tide, seed }: Frame) {
+    draw(frame: Frame) {
+      if (projection !== frame.variant) project(frame.variant);
+      if (frame.variant !== "liquid") {
+        drawPlanet(image, surface, frame);
+        ctx.putImageData(image, 0, 0);
+        return;
+      }
+      const { time, swell, eddy, deep, tide, seed } = frame;
       for (let i = 0; i < surface.length; i += 4) {
         const x = surface[i] + seed;
         const y = surface[i + 1];

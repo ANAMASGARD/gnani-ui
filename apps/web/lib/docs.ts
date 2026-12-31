@@ -22,7 +22,7 @@ export const pages = {
   "voice-orb": {
     title: "Voice Orb",
     description:
-      "A liquid planet that moves with your voice. Try a state or use your microphone locally.",
+      "Choose a planet or a liquid orb. Watch the clouds drift, then speak to stir up a storm.",
   },
   waveform: {
     title: "Waveform",
@@ -89,7 +89,7 @@ export function MicrophoneOrb() {
     <>
       <Orb
         agentState={message === "Listening" ? "listening" : null}
-        colors={["#3832c9", "#19e2cc"]}
+        variant="vesper"
         seed={11}
         getInputVolume={mic.getInputVolume}
       />
@@ -168,10 +168,16 @@ export function Echo() {
   --gnani-button-text: #102054;
 }`,
 };
+const variantProp = [
+  "variant",
+  "OrbVariant",
+  "liquid (default), vesper, uranus, or jupiter. Each has a built-in palette.",
+];
 export const props = {
   "voice-agent": [
     ["name", "string", "Name shown beneath the orb. Defaults to Mira."],
     ["caption", "ReactNode", "Replace the live status text."],
+    variantProp,
     [
       "status",
       "VoiceStatus",
@@ -192,6 +198,7 @@ export const props = {
     ],
   ],
   "voice-orb": [
+    variantProp,
     [
       "status",
       "VoiceStatus",
@@ -205,7 +212,7 @@ export const props = {
     [
       "colors",
       "[string, string]",
-      "Depth and crest in hex. Defaults to #3832c9 and #19e2cc.",
+      "Two hex colors to override the selected palette.",
     ],
     [
       "colorsRef",

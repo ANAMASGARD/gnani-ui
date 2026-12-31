@@ -53,7 +53,7 @@ import { Orb } from "gnani-ui";
 
 <Orb
   agentState="talking"
-  colors={["#5030d2", "#ff86ce"]}
+  variant="jupiter"
   seed={11}
   size={240}
   volumeMode="manual"
@@ -61,6 +61,12 @@ import { Orb } from "gnani-ui";
 />;
 ```
 
+- Choose `variant="liquid"` (the default), `"vesper"`, `"uranus"` or
+  `"jupiter"`. Vesper has oceans and a spiral storm. Uranus has tilted ice-blue
+  clouds. Jupiter has opposing cloud belts and an oval storm. All three are
+  artistic interpretations generated in the browser.
+- When listening, the atmosphere drifts. Rising audio sends waves across
+  the clouds. After speech, the winds ease and the last waves fade.
 - Set `status` to `idle`, `connecting`, `listening`, `thinking`, `speaking`, or
   `error`. Alternatively, `agentState` accepts `null`, `listening`, `thinking`,
   or `talking`. An explicit `status` takes priority.
@@ -69,9 +75,9 @@ import { Orb } from "gnani-ui";
   precedence over its ref. With no volume source, speaking simulates a voice.
 - In `manual` mode pass `manualInput` and `manualOutput`. Both modes use the
   louder of the two levels and clamp to 0–1. The orb never opens a microphone.
-- Set `colors` to two hex colors (`#rgb` or `#rrggbb`) for depth and crest.
-  The default is `["#3832c9", "#19e2cc"]`. Update `colorsRef.current` to change
-  the pair during animation. Provide a numeric `seed` for a repeatable start.
+- Set `colors` to two hex colors (`#rgb` or `#rrggbb`) to tint the surface.
+  Each variant has a default pair in `orbPalettes`. Update `colorsRef.current`
+  to change the pair during animation. Provide a numeric `seed` for a repeatable start.
 - Set `paused` to freeze, `resizeDebounce` to change the resize delay (100 ms),
   or `className` to style the wrapper. Motion stops offscreen and with reduced
   motion. `VoiceAgent` also accepts the orb appearance and volume props.

@@ -2,16 +2,26 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import { createGL, createSoftware, type Frame } from "./orb-renderer.js";
+import { advanceWeather, createWeather } from "./orb-weather.js";
 
 export type VoiceStatus =
   "idle" | "connecting" | "listening" | "thinking" | "speaking" | "error";
 export type AgentState = "thinking" | "listening" | "talking" | null;
 type Colors = readonly [string, string];
+export type OrbVariant = Frame["variant"];
+export const orbPalettes = {
+  liquid: ["#3832c9", "#19e2cc"],
+  uranus: ["#10455b", "#8fd9da"],
+  jupiter: ["#8e4526", "#edc598"],
+  vesper: ["#02295f", "#12c6b9"],
+} as const satisfies Record<OrbVariant, Colors>;
 
 export interface OrbProps {
   status?: VoiceStatus;
   agentState?: AgentState;
-  /** Deep water and crest colors, in #rgb or #rrggbb. */
+  /** The original liquid surface or a cloud-covered planet. */
+  variant?: OrbVariant;
+  /** Shadow and highlight colors, in #rgb or #rrggbb. */
   colors?: Colors;
   colorsRef?: RefObject<Colors | null>;
   hue?: number;
@@ -30,8 +40,6 @@ export interface OrbProps {
 }
 
 export type VoiceOrbProps = OrbProps;
-
-const ocean: Colors = ["#3832c9", "#19e2cc"];
 
 function colorOr(color: string | undefined, fallback: string) {
   return color && /^#([\da-f]{3}|[\da-f]{6})$/i.test(color) ? color : fallback;
@@ -75,6 +83,8 @@ function mountOrb(host: HTMLElement, read: () => OrbProps) {
   let renderer: ReturnType<typeof createGL> | ReturnType<typeof createSoftware>;
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   const frame: Frame = {
+    ...createWeather(),
+    variant: read().variant ?? "liquid",
     time: 0,
     swell: 0,
     eddy: 0,
@@ -104,12 +114,20 @@ function mountOrb(host: HTMLElement, read: () => OrbProps) {
       return;
     }
     previous = now;
-    const pair = props.colorsRef?.current ?? props.colors ?? ocean;
-    const instant = !colors || still;
-    if (!colors || pair[0] !== colors[0] || pair[1] !== colors[1]) {
+    const variant = props.variant ?? "liquid";
+    const palette = orbPalettes[variant];
+    const pair = props.colorsRef?.current ?? props.colors ?? palette;
+    const instant = !colors || still || variant !== frame.variant;
+    if (
+      !colors ||
+      variant !== frame.variant ||
+      pair[0] !== colors[0] ||
+      pair[1] !== colors[1]
+    ) {
+      frame.variant = variant;
       colors = [pair[0], pair[1]];
-      deep = rgb(colorOr(pair[0], ocean[0]));
-      tide = rgb(colorOr(pair[1], ocean[1]));
+      deep = rgb(colorOr(pair[0], palette[0]));
+      tide = rgb(colorOr(pair[1], palette[1]));
     }
     const blend = instant ? 1 : 1 - Math.exp(-dt * 7);
     for (let i = 0; i < 3; i++) {
@@ -125,9 +143,10 @@ function mountOrb(host: HTMLElement, read: () => OrbProps) {
       elapsed += dt;
       const energy = volume(props, status, elapsed);
       const thinking = status === "thinking" || status === "connecting";
-      // Follow syllables quickly and let the water settle between phrases.
+      // Follow syllables quickly and let the surface settle between phrases.
       const decay = energy > frame.swell ? 0.068 : 0.32;
       frame.swell += (energy - frame.swell) * (1 - Math.exp(-dt / decay));
+      advanceWeather(frame, energy, dt);
       frame.eddy += (Number(thinking) - frame.eddy) * (1 - Math.exp(-dt * 3));
       const drift =
         status === "listening" ? 0.105 : status === "speaking" ? 0.2 : 0.065;
@@ -169,7 +188,8 @@ function mountOrb(host: HTMLElement, read: () => OrbProps) {
 
   function display(canvas: HTMLCanvasElement) {
     host.dataset.renderer = renderer?.type ?? "css";
-    canvas.style.cssText = "display:block;width:100%;height:100%";
+    canvas.style.cssText =
+      "position:absolute;inset:0;display:block;width:100%;height:100%";
     host.replaceChildren(canvas);
     resize();
   }
@@ -227,6 +247,8 @@ function mountOrb(host: HTMLElement, read: () => OrbProps) {
 }
 
 export function VoiceOrb(props: VoiceOrbProps) {
+  const variant = props.variant ?? "liquid";
+  const palette = orbPalettes[variant];
   const host = useRef<HTMLSpanElement>(null);
   const current = useRef(props);
   const orb = useRef<ReturnType<typeof mountOrb> | null>(null);
@@ -248,15 +270,17 @@ export function VoiceOrb(props: VoiceOrbProps) {
       className={["gnani-orb", props.className].filter(Boolean).join(" ")}
       aria-hidden="true"
       data-status={statusFor(props)}
+      data-variant={variant}
       style={{
         display: "block",
+        position: "relative",
         width: props.size ?? 172,
         maxWidth: "100%",
         aspectRatio: "1",
         borderRadius: "50%",
         overflow: "hidden",
         filter: props.hue ? `hue-rotate(${props.hue}deg)` : undefined,
-        background: `radial-gradient(at 32% 18%, #fff, ${colorOr(props.colors?.[1], ocean[1])} 32%, ${colorOr(props.colors?.[0], ocean[0])} 75%)`,
+        background: `radial-gradient(at 32% 18%, #fff, ${colorOr(props.colors?.[1], palette[1])} 32%, ${colorOr(props.colors?.[0], palette[0])} 75%)`,
       }}
     />
   );
